@@ -1,0 +1,7 @@
+# Design and image files: store as-is, no line ending changes.
+*.eps binary
+*.ai binary
+*.afdesign binary
+*.psd binary
+*.tif binary
+*.pdf binary
