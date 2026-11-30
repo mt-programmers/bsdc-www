@@ -11,7 +11,7 @@
   const TAU = 0.6; // seconds for the fresh glow to fall to 1/e
   const STEADY = 0.6; // brightness of the picture after the glow
   const STEP = 0.8; // spacing of phosphor hits along a vector, in screen units
-  const SPRITE = 8; // diameter of the beam spot, in screen units
+  const SPRITE = 11; // diameter of the beam spot, in screen units
   const GAIN = 0.35;
   const HEAD_GAIN = 1.6; // the beam spot at the head of the trace
   const HEAD_SIZE = 2.5; // head diameter, as a multiple of SPRITE
@@ -82,44 +82,51 @@
     { pc: 0o206, op: 1, ac: "p" }, // TAD I 10         / vector parameters
     { pc: 0o207, op: 6 }, //          EXC  6066        / draw the vector
   ];
+  // While the vector draws, AC counts the wait (IAC), so the AC lamps stay busy.
   const WAIT = [
-    { pc: 0o210, op: 6 }, //          SRF  6071        / skip on ready, AC kept
-    { pc: 0o211, op: 5 }, //          JMP .-1
+    { pc: 0o210, op: 7, ac: "+" }, // IAC              / count the wait
+    { pc: 0o211, op: 6 }, //          SRF  6071        / skip on ready
+    { pc: 0o212, op: 5 }, //          JMP .-2
   ];
   const TAIL = [
-    { pc: 0o212, op: 6 }, //          CRF  6072        / clear ready
-    { pc: 0o213, op: 7, ac: 0 }, //   CLA
-    { pc: 0o214, op: 2 }, //          ISZ COUNT
-    { pc: 0o215, op: 5 }, //          JMP LOOP
+    { pc: 0o213, op: 6 }, //          CRF  6072        / clear ready
+    { pc: 0o214, op: 7, ac: 0 }, //   CLA
+    { pc: 0o215, op: 2 }, //          ISZ COUNT
+    { pc: 0o216, op: 5 }, //          JMP LOOP
   ];
-  const HALT = { pc: 0o216, op: 7 }; // HLT
+  const HALT = { pc: 0o217, op: 7 }; // HLT
   // The KV8/I documents do not give the EXC bit layout. This value is a stand-in.
   const PARAM = 0o0041;
   const LOAD = 0.3; // part of each vector spent in PROG; TAIL takes the last 5%
-  const LAMP_MS = 90; // shortest time between lamp changes, so blinks are visible
+  const LAMP_MS = 60; // shortest time between lamp changes, so blinks are visible
+  const WAIT_MS = 70; // time per WAIT step, the same on long and short vectors
 
   const pcLamps = Array.from(document.querySelectorAll("#reg-pc i"));
   const acLamps = Array.from(document.querySelectorAll("#reg-ac i"));
   const opLamps = Array.from(document.querySelectorAll("#reg-ir i"));
   let ac = 0;
+  let lastIns = null;
 
   function setReg(lamps, value) {
     lamps.forEach((lamp, i) => lamp.classList.toggle("on", ((value >> (11 - i)) & 1) === 1));
   }
 
   // k is the vector, f the progress along it. k < 0 means the loop is done.
-  function updateLamps(k, f = 0) {
+  function updateLamps(k, f = 0, now = 0) {
     let ins = HALT;
     if (k >= 0) {
       if (f < LOAD) ins = PROG[Math.floor((f / LOAD) * PROG.length)];
-      else if (f < 0.95) ins = WAIT[Math.floor(f * 6) % 2]; // slowed down to be visible
+      else if (f < 0.95) ins = WAIT[Math.floor(now / WAIT_MS) % 3]; // slowed down to be visible
       else ins = TAIL[Math.min(3, Math.floor(((f - 0.95) / 0.05) * 4))];
     }
     const sg = segs[k < 0 ? segs.length - 1 : k];
     if (ins.ac === "x") ac = Math.round((sg.x1 / W) * 1023);
     else if (ins.ac === "y") ac = Math.round((1 - sg.y1 / H) * 1023);
     else if (ins.ac === "p") ac = PARAM;
-    else if (ins.ac === 0) ac = 0;
+    else if (ins.ac === 0 && !(k === segs.length - 1 && f >= 0.95)) ac = 0; // the last CLA is skipped, so AC keeps its count at HLT
+    else if (ins.ac === undefined && k >= 0 && ins !== lastIns) ac = Math.floor(Math.random() * 0o10000); // AC not used: show noise
+    else if (ins.ac === "+") ac = (PARAM + Math.floor(now / WAIT_MS)) & 0o7777;
+    lastIns = ins;
     setReg(pcLamps, ins.pc);
     setReg(acLamps, ac);
     opLamps.forEach((lamp, i) => lamp.classList.toggle("on", i === ins.op));
@@ -152,7 +159,7 @@
       vec2 p = gl_PointCoord * 2.0 - 1.0;
       float r2 = dot(p, p);
       if (r2 > 1.0) discard;
-      float core = exp(-r2 * 14.0);
+      float core = exp(-r2 * 9.0);
       float halo = exp(-r2 * 3.5) * 0.18;
       vec3 green = vec3(0.45, 1.0, 0.35) * (core + halo) * vB;
       vec3 white = vec3(0.6, 0.8, 0.6) * core * vB * vB * vB * 0.6;
@@ -256,7 +263,7 @@
       gl.uniform1f(uGain, GAIN);
       gl.uniform1f(uSize, Math.min(maxSize, size));
       if (now - lampAt >= LAMP_MS) {
-        updateLamps(k, f);
+        updateLamps(k, f, now);
         lampAt = now;
       }
     } else {
@@ -295,7 +302,7 @@
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.strokeStyle = "#b8f58a";
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 2.2;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.shadowColor = "#9cff6a";
