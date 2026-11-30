@@ -728,3 +728,14 @@ footer {
   color: var(--muted);
   font-size: 13px;
 }
+
+/* Venue area map (inline SVG, so it uses the page fonts). */
+.area-map-figure {
+  margin: 24px 0 0;
+}
+
+.area-map {
+  display: block;
+  width: 100%;
+  height: auto;
+}
