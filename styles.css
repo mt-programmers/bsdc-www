@@ -211,6 +211,27 @@ nav a:hover {
   filter: brightness(1.1);
 }
 
+.cta-row .cta {
+  padding: 16px 30px;
+  border-radius: 8px;
+  font-size: 17px;
+  text-align: center;
+}
+
+/* Hero buttons: equal width, the width of the widest one. */
+.cta-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+@media (max-width: 560px) {
+  .cta-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .cta-secondary {
   --cta-top: #ffffff;
   --cta-face: #e4e0d8;
