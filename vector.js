@@ -11,8 +11,8 @@
   const TAU = 0.6; // seconds for the fresh glow to fall to 1/e
   const STEADY = 0.6; // brightness of the picture after the glow
   const STEP = 0.8; // spacing of phosphor hits along a vector, in screen units
-  const SPRITE = 14; // diameter of the beam spot, in screen units
-  const GAIN = 0.5;
+  const SPRITE = 11; // diameter of the beam spot, in screen units
+  const GAIN = 0.35;
   const HEAD_GAIN = 1.6; // the beam spot at the head of the trace
   const HEAD_SIZE = 2.5; // head diameter, as a multiple of SPRITE
   const W = 500;
@@ -159,8 +159,8 @@
       vec2 p = gl_PointCoord * 2.0 - 1.0;
       float r2 = dot(p, p);
       if (r2 > 1.0) discard;
-      float core = exp(-r2 * 9.0);
-      float halo = exp(-r2 * 3.5) * 0.3;
+      float core = exp(-r2 * 14.0);
+      float halo = exp(-r2 * 3.5) * 0.18;
       vec3 green = vec3(0.45, 1.0, 0.35) * (core + halo) * vB;
       vec3 white = vec3(0.6, 0.8, 0.6) * core * vB * vB * vB * 0.6;
       gl_FragColor = vec4((green + white) * uGain, 1.0);
@@ -302,7 +302,7 @@
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.strokeStyle = "#b8f58a";
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.2;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.shadowColor = "#9cff6a";
